@@ -47,3 +47,6 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **`PaymentFailed` leaves the order `INVENTORY_RESERVED` with a `compensation_reason`** (saga step `RELEASING_INVENTORY`) until the stock is released. The history records this as `COMPENSATING_PAYMENT_FAILED`.
 - **Refunds need no reply message**: payment-service marks the payment `REFUNDED` and credits the wallet, which is visible through `GET /api/payments/{orderId}`.
 - **`reservedQuantity` includes confirmed orders.** No shipping service turns reserved stock into shipped stock, which is out of scope.
+- **Retry policy is one `RetryTopicConfiguration` bean** in messaging-support with a shared DLT handler, not `@RetryableTopic` copied on each listener. Each service lists its consumed topics in `orderflow.retry.topics`. It's the plan's "one place" option.
+- **Dead letters keep the root-cause exception** (`kafka_exception-cause-fqcn`). Poison messages are recorded as `DeserializationException` with their raw payload and are marked not replayable.
+- **The dead letter admin API is mounted under each service's prefix** (`orderflow.api.base-path`), e.g. `/api/payments/admin/dead-letters`, so it is reachable through the gateway.

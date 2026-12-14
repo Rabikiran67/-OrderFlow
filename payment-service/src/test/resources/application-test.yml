@@ -10,3 +10,6 @@ spring:
 orderflow:
   outbox:
     poll-interval: 100ms
+  retry:
+    initial-interval: 100ms
+    max-interval: 500ms

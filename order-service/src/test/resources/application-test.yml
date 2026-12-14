@@ -13,3 +13,6 @@ orderflow:
   saga:
     # Tests call the timeout job directly instead of waiting for the schedule.
     timeout-check-interval: 1h
+  retry:
+    initial-interval: 100ms
+    max-interval: 500ms

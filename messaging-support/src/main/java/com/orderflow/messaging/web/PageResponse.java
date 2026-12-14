@@ -1,4 +1,4 @@
-package com.orderflow.order.api;
+package com.orderflow.messaging.web;
 
 import java.util.List;
 import org.springframework.data.domain.Page;

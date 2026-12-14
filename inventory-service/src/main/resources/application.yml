@@ -34,5 +34,8 @@ management:
 
 
 orderflow:
+  retry:
+    topics: inventory.commands
   api:
+    base-path: /api/inventory
     description: Products, stock and reservations. Reserves and releases stock for the order saga.

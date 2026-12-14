@@ -34,7 +34,10 @@ management:
 
 
 orderflow:
+  retry:
+    topics: payment.commands
   api:
+    base-path: /api/payments
     description: Simulated payment provider with customer wallets and a chaos switch for failure demos.
   payment:
     max-amount: 5000

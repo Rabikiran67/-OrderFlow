@@ -6,10 +6,12 @@ import com.orderflow.messaging.deadletter.DeadLetterRepository;
 import com.orderflow.messaging.deadletter.DeadLetterService;
 import com.orderflow.messaging.idempotency.IdempotencyGuard;
 import com.orderflow.messaging.idempotency.ProcessedMessageRepository;
+import com.orderflow.messaging.kafka.RetryTopicsConfiguration;
 import com.orderflow.messaging.kafka.SagaMessageSerialization;
 import com.orderflow.messaging.outbox.OutboxPublisher;
 import com.orderflow.messaging.outbox.OutboxRelay;
 import com.orderflow.messaging.outbox.OutboxRepository;
+import com.orderflow.messaging.web.DeadLetterController;
 import com.orderflow.messaging.web.ProblemDetailsExceptionHandler;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -52,7 +54,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigurationPackage
 @EnableConfigurationProperties(MessagingProperties.class)
 @EnableScheduling
-@Import(KafkaTopicsConfiguration.class)
+@Import({KafkaTopicsConfiguration.class, RetryTopicsConfiguration.class})
 public class MessagingAutoConfiguration {
 
     @Bean
@@ -124,6 +126,13 @@ public class MessagingAutoConfiguration {
         @Bean
         ProblemDetailsExceptionHandler problemDetailsExceptionHandler() {
             return new ProblemDetailsExceptionHandler();
+        }
+
+        @Bean
+        @ConditionalOnProperty(name = "orderflow.dead-letters.admin-enabled", havingValue = "true",
+                matchIfMissing = true)
+        DeadLetterController deadLetterController(DeadLetterService deadLetterService) {
+            return new DeadLetterController(deadLetterService);
         }
     }
 

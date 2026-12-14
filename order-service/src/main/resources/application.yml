@@ -33,7 +33,10 @@ management:
         include: health,info
 
 orderflow:
+  retry:
+    topics: inventory.replies, payment.replies
   saga:
     timeout: 2m
   api:
+    base-path: /api/orders
     description: Places orders and orchestrates the order saga (stock reservation, payment, compensation).
