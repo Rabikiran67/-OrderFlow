@@ -25,7 +25,4 @@ public class ProcessedMessage {
         return id;
     }
 
-    public Instant getProcessedAt() {
-        return processedAt;
-    }
 }

@@ -213,9 +213,6 @@ public class Order extends AssignedIdEntity {
         return lastEventAt;
     }
 
-    public String getIdempotencyKey() {
-        return idempotencyKey;
-    }
 
     public Instant getCreatedAt() {
         return createdAt;

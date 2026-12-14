@@ -76,9 +76,6 @@ public class OutboxEvent extends AssignedIdEntity {
                 : error.substring(0, MAX_ERROR_LENGTH);
     }
 
-    public UUID getAggregateId() {
-        return aggregateId;
-    }
 
     public String getTopic() {
         return topic;
@@ -116,7 +113,4 @@ public class OutboxEvent extends AssignedIdEntity {
         return attempts;
     }
 
-    public String getLastError() {
-        return lastError;
-    }
 }
