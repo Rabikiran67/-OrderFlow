@@ -54,3 +54,5 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **The outbox stores `traceparent`** and the relay publishes inside a span with that parent. One trace therefore covers gateway → order → inventory → payment → notification even though the relay runs on a scheduler thread.
 - **Kafka health is a custom `KafkaHealthIndicator`** (Boot ships none). It is part of the readiness group with the database.
 - **Order metrics are recorded after commit** (`TransactionSynchronization`), so retried listener attempts are not double counted.
+- **The dead letter admin controller is registered only when `orderflow.api.base-path` is set**, because it is mounted under that prefix.
+- **Coverage**: JaCoCo merges unit and integration test coverage per module (`target/site/jacoco`). The `coverage-report` module aggregates all modules into `coverage-report/target/site/jacoco-aggregate/index.html`.

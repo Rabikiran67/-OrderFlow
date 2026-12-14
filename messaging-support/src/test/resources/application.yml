@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: messaging-test
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/messaging
+
+orderflow:
+  outbox:
+    # Tests drive the relays themselves.
+    relay-enabled: false

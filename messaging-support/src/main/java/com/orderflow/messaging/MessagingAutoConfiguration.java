@@ -148,9 +148,9 @@ public class MessagingAutoConfiguration {
             return new ProblemDetailsExceptionHandler();
         }
 
+        /** Mounted under the service's API prefix, so it is only registered when one is configured. */
         @Bean
-        @ConditionalOnProperty(name = "orderflow.dead-letters.admin-enabled", havingValue = "true",
-                matchIfMissing = true)
+        @ConditionalOnProperty("orderflow.api.base-path")
         DeadLetterController deadLetterController(DeadLetterService deadLetterService) {
             return new DeadLetterController(deadLetterService);
         }
