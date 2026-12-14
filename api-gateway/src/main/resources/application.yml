@@ -62,6 +62,7 @@ eureka:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    urls-primary-name: order-service
     urls:
       - name: order-service
         url: /order-service/v3/api-docs

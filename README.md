@@ -15,11 +15,18 @@ the earlier steps are **compensated** automatically, so the system never keeps "
 
 ## Demo
 
-> _Placeholder: record a 60-second GIF and save it as `docs/demo.gif`._
+One order traced across all services in Zipkin: HTTP into the gateway, then the Kafka hops of the saga, including
+the outbox relay spans.
 
-| Kafka UI | Zipkin trace | Mailpit | Swagger |
-|---|---|---|---|
-| _docs/screenshots/kafka-ui.png_ | _docs/screenshots/zipkin.png_ | _docs/screenshots/mailpit.png_ | _docs/screenshots/swagger.png_ |
+![Zipkin trace of one order across six services](docs/screenshots/zipkin.png)
+
+| Kafka UI: saga, retry and DLT topics | Mailpit: emails sent by notification-service |
+|---|---|
+| ![Kafka UI](docs/screenshots/kafka-ui.png) | ![Mailpit](docs/screenshots/mailpit.png) |
+
+| Swagger UI aggregated in the gateway |
+|---|
+| ![Swagger UI](docs/screenshots/swagger.png) |
 
 ## Features
 
