@@ -1,19 +1,16 @@
 package com.orderflow.messaging.deadletter;
 
+import com.orderflow.messaging.persistence.AssignedIdEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.UUID;
 
 /** A message that could not be processed, kept so an operator can inspect and replay it. */
 @Entity
 @Table(name = "dead_letter")
-public class DeadLetter {
+public class DeadLetter extends AssignedIdEntity {
 
-    @Id
-    private UUID id;
 
     /** Topic the message was originally sent to (replays go back here). */
     @Column(nullable = false)
@@ -53,7 +50,6 @@ public class DeadLetter {
 
     DeadLetter(String topic, String dltTopic, String messageKey, String messageType, String payload,
                String exceptionClass, String exceptionMessage, String correlationId) {
-        this.id = UUID.randomUUID();
         this.topic = topic;
         this.dltTopic = dltTopic;
         this.messageKey = messageKey;
@@ -71,10 +67,6 @@ public class DeadLetter {
 
     void markReplayed() {
         this.replayedAt = Instant.now();
-    }
-
-    public UUID getId() {
-        return id;
     }
 
     public String getTopic() {

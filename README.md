@@ -36,3 +36,8 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **Unreadable records become an `UnreadableMessage` value** (the `ErrorHandlingDeserializer` failed-deserialization function) instead of `null`. Listeners reject them as non-retryable, so poison messages reach the DLT with their original bytes and can still be stored in `dead_letter`.
 - **`processed_message` has a composite key `(event_id, consumer)`**, and duplicates are detected with `INSERT ... ON CONFLICT DO NOTHING`, because a failed insert would abort the whole PostgreSQL transaction.
 - **`outbox_event.seq` (identity column) orders the relay**, because `created_at` can tie inside one transaction.
+- **Saga topics are declared in messaging-support** (one `KafkaAdmin.NewTopics` bean shared by every service) rather than only in order-service. Services can then start in any order with broker auto-creation off.
+- **Shared ProblemDetail advice lives in messaging-support**, so all four services return identical error bodies, with a field-level `errors` map for validation failures.
+- **Entities with Java-generated UUIDs extend `AssignedIdEntity` (`Persistable`)**, so `save()` does an INSERT instead of a SELECT followed by `merge`.
+- **`GET /api/orders` returns summaries without lines** (one query per page). `GET /api/orders/{id}` fetches lines with an entity graph. Neither does N+1 queries.
+- **A repeated `Idempotency-Key` returns `200` with an `Idempotent-Replayed: true` header.** A race between two requests with the same key is resolved by the unique constraint.

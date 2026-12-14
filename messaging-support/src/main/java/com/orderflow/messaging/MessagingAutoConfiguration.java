@@ -10,6 +10,7 @@ import com.orderflow.messaging.kafka.SagaMessageSerialization;
 import com.orderflow.messaging.outbox.OutboxPublisher;
 import com.orderflow.messaging.outbox.OutboxRelay;
 import com.orderflow.messaging.outbox.OutboxRepository;
+import com.orderflow.messaging.web.ProblemDetailsExceptionHandler;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -23,6 +24,7 @@ import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryC
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
@@ -45,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigurationPackage
 @EnableConfigurationProperties(MessagingProperties.class)
 @EnableScheduling
+@Import(KafkaTopicsConfiguration.class)
 public class MessagingAutoConfiguration {
 
     @Bean
@@ -111,6 +114,11 @@ public class MessagingAutoConfiguration {
                     new FilterRegistrationBean<>(new CorrelationIdServletFilter());
             registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
             return registration;
+        }
+
+        @Bean
+        ProblemDetailsExceptionHandler problemDetailsExceptionHandler() {
+            return new ProblemDetailsExceptionHandler();
         }
     }
 }
