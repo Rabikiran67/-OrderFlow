@@ -56,3 +56,5 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **Order metrics are recorded after commit** (`TransactionSynchronization`), so retried listener attempts are not double counted.
 - **The dead letter admin controller is registered only when `orderflow.api.base-path` is set**, because it is mounted under that prefix.
 - **Coverage**: JaCoCo merges unit and integration test coverage per module (`target/site/jacoco`). The `coverage-report` module aggregates all modules into `coverage-report/target/site/jacoco-aggregate/index.html`.
+- **Docker build caching**: `dependency:go-offline -DexcludeGroupIds=com.orderflow` (sibling modules cannot be resolved from a remote repository) runs in its own layer before the sources are copied. The package step stays online, so anything go-offline misses (plugin providers) is still fetched.
+- **Kafka and PostgreSQL also publish host ports** (29092, 5433) so the apps can run from the IDE. The six apps are reachable only through the gateway, except Eureka's dashboard.

@@ -1,6 +1,7 @@
 name: orderflow
 
 services:
+  # ---------------------------------------------------------------- infrastructure
   kafka:
     image: apache/kafka:4.4.0
     container_name: orderflow-kafka
@@ -74,6 +75,149 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  # ---------------------------------------------------------------- applications
+  # To run the apps from the IDE instead, start only the infrastructure:
+  #   docker compose up -d kafka postgres kafka-ui zipkin mailpit
+  discovery-server:
+    build:
+      context: .
+      args:
+        MODULE: discovery-server
+        PORT: 8761
+    image: orderflow/discovery-server
+    container_name: orderflow-discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_HOSTNAME: discovery-server
+      ZIPKIN_URL: http://zipkin:9411
+    mem_limit: 512m
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        MODULE: api-gateway
+        PORT: 8080
+    image: orderflow/api-gateway
+    container_name: orderflow-api-gateway
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    mem_limit: 512m
+
+  order-service:
+    build:
+      context: .
+      args:
+        MODULE: order-service
+        PORT: 8081
+    image: orderflow/order-service
+    container_name: orderflow-order-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: orders_db
+      DB_USER: ${POSTGRES_USER:-orderflow}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-orderflow}
+      KAFKA_BOOTSTRAP: kafka:9092
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    mem_limit: 512m
+
+  inventory-service:
+    build:
+      context: .
+      args:
+        MODULE: inventory-service
+        PORT: 8082
+    image: orderflow/inventory-service
+    container_name: orderflow-inventory-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: inventory_db
+      DB_USER: ${POSTGRES_USER:-orderflow}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-orderflow}
+      KAFKA_BOOTSTRAP: kafka:9092
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    mem_limit: 512m
+
+  payment-service:
+    build:
+      context: .
+      args:
+        MODULE: payment-service
+        PORT: 8083
+    image: orderflow/payment-service
+    container_name: orderflow-payment-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: payment_db
+      DB_USER: ${POSTGRES_USER:-orderflow}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-orderflow}
+      KAFKA_BOOTSTRAP: kafka:9092
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ZIPKIN_URL: http://zipkin:9411
+      PAYMENT_CHAOS_FAILURE_RATE: ${PAYMENT_CHAOS_FAILURE_RATE:-0.0}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    mem_limit: 512m
+
+  notification-service:
+    build:
+      context: .
+      args:
+        MODULE: notification-service
+        PORT: 8084
+    image: orderflow/notification-service
+    container_name: orderflow-notification-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: notification_db
+      DB_USER: ${POSTGRES_USER:-orderflow}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-orderflow}
+      KAFKA_BOOTSTRAP: kafka:9092
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ZIPKIN_URL: http://zipkin:9411
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    mem_limit: 512m
 
 volumes:
   postgres-data:
