@@ -47,7 +47,7 @@ Topics (key = orderId, 3 partitions): `inventory.commands`, `inventory.replies`,
 - Unit tests are `*Test` (surefire), integration tests are `*IT` (failsafe, Testcontainers).
 - Infra only: `docker compose up -d kafka postgres kafka-ui zipkin mailpit`; full stack: `docker compose up --build -d`
 - End-to-end: `./scripts/smoke-test.sh`
-- From the IDE, apps use Kafka at `localhost:29092` and Postgres at `localhost:5432` (orderflow/orderflow).
+- From the IDE, apps use Kafka at `localhost:29092` and Postgres at `localhost:5433` (orderflow/orderflow).
 
 ## Workflow
 - One step of docs/PLAN.md at a time; run its check + `./mvnw verify`; one Conventional Commit per step.
