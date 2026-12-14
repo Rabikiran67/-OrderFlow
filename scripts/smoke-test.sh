@@ -36,6 +36,13 @@ services_registered() {
     grep -qx "$app" <<< "$apps" || return 1
   done
 }
+# Eureka registration is not enough: the gateway's load balancer must also know each service.
+routable_through_gateway() {
+  curl -fsS "$GATEWAY_URL/api/orders?size=1" \
+    && curl -fsS "$GATEWAY_URL/api/inventory/products/$KEYBOARD" \
+    && curl -fsS "$GATEWAY_URL/api/payments/wallets/$PAYING_CUSTOMER" \
+    && curl -fsS "$GATEWAY_URL/api/notifications?size=1"
+}
 reserved_quantity() { curl -fsS "$GATEWAY_URL/api/inventory/products/$KEYBOARD" | jq -r .reservedQuantity; }
 
 # place_order <customerId>: prints the new order id. Retries while the gateway's registry cache warms up.
@@ -66,6 +73,7 @@ emails_received() { # emails_received <count>
 step "Waiting for the stack"
 wait_until 180 "gateway health is UP" gateway_up
 wait_until 180 "all 4 services are registered in Eureka" services_registered
+wait_until 120 "all 4 services are reachable through the gateway" routable_through_gateway
 
 step "Happy path"
 reserved_before=$(reserved_quantity)

@@ -2,6 +2,10 @@ spring:
   application:
     name: api-gateway
   cloud:
+    loadbalancer:
+      cache:
+        # Default is 35s; a shorter cache routes to newly started instances sooner.
+        ttl: 5s
     gateway:
       server:
         webflux:
