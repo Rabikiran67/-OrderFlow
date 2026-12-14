@@ -12,11 +12,23 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The stack is pinned to Java 21 (LTS) and PostgreSQL 17; only patch/minor updates for those images.
+    ignore:
+      - dependency-name: eclipse-temurin
+        versions: [">= 22"]
+      - dependency-name: postgres
+        versions: [">= 18"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    # The stack is pinned to Java 21 (LTS) and PostgreSQL 17; only patch/minor updates for those images.
+    ignore:
+      - dependency-name: eclipse-temurin
+        versions: [">= 22"]
+      - dependency-name: postgres
+        versions: [">= 18"]
 
   - package-ecosystem: github-actions
     directory: /
