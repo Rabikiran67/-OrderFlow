@@ -35,3 +35,5 @@ management:
 orderflow:
   saga:
     timeout: 2m
+  api:
+    description: Places orders and orchestrates the order saga (stock reservation, payment, compensation).

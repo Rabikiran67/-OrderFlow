@@ -11,17 +11,22 @@ import com.orderflow.messaging.outbox.OutboxPublisher;
 import com.orderflow.messaging.outbox.OutboxRelay;
 import com.orderflow.messaging.outbox.OutboxRepository;
 import com.orderflow.messaging.web.ProblemDetailsExceptionHandler;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.servers.Server;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaConsumerFactoryCustomizer;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -119,6 +124,24 @@ public class MessagingAutoConfiguration {
         @Bean
         ProblemDetailsExceptionHandler problemDetailsExceptionHandler() {
             return new ProblemDetailsExceptionHandler();
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(OpenAPI.class)
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    static class OpenApiConfiguration {
+
+        /**
+         * Relative server URL, so Swagger's "Try it out" works both on the service itself and through the
+         * gateway's aggregated Swagger UI (where the service's own host is not reachable).
+         */
+        @Bean
+        OpenAPI serviceOpenApi(@Value("${spring.application.name}") String applicationName,
+                               @Value("${orderflow.api.description:}") String description) {
+            return new OpenAPI()
+                    .info(new Info().title(applicationName + " API").version("1.0").description(description))
+                    .addServersItem(new Server().url("/"));
         }
     }
 }

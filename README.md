@@ -41,3 +41,5 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **Entities with Java-generated UUIDs extend `AssignedIdEntity` (`Persistable`)**, so `save()` does an INSERT instead of a SELECT followed by `merge`.
 - **`GET /api/orders` returns summaries without lines** (one query per page). `GET /api/orders/{id}` fetches lines with an entity graph. Neither does N+1 queries.
 - **A repeated `Idempotency-Key` returns `200` with an `Idempotent-Replayed: true` header.** A race between two requests with the same key is resolved by the unique constraint.
+- **Integration tests are added with each service** (not all at the end in Step 11), so `./mvnw verify` covers every step from Step 5 on.
+- **Seeded product ids**: `2222…` Mechanical Keyboard (50), `4444…` Wireless Mouse (100), `5555…` 27-inch Monitor (20), `6666…` Headset (30), `7777…` 4K Webcam (0, for the OUT_OF_STOCK demo). `3333…` is a customer id, so it is not used for a product.
