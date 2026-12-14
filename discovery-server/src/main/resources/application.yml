@@ -4,3 +4,21 @@ spring:
 
 server:
   port: 8761
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:localhost}
+  client:
+    # The registry does not register with itself (single-node setup).
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Faster feedback for a local demo; keep the defaults in production.
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

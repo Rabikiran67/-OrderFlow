@@ -29,3 +29,6 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **PostgreSQL host port 5433** (container port 5432). Port 5432 is often taken by a local PostgreSQL. Override with `POSTGRES_HOST_PORT`.
 - **Maven 3.9.16 via the "only-script" wrapper** (`mvnw` downloads Maven itself; no `maven-wrapper.jar` committed).
 - **`.gitattributes` forces LF** so `mvnw` works inside Linux containers even when cloned on Windows.
+- **Correlation id and access logging are `WebFilter`s**, not gateway `GlobalFilter`s, so they also run for requests that match no route (the 404 ProblemDetail carries the id too).
+- **Gateway test uses the JDK's built-in `HttpServer` as a stub** instead of WireMock: no extra dependency, and a test profile replaces the `lb://` routes with a static route.
+- **Gateway properties use the new `spring.cloud.gateway.server.webflux.*` prefix** (Spring Cloud Gateway 5.x).

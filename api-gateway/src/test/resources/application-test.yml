@@ -1,0 +1,17 @@
+# Static routes to a local stub: no Eureka needed in tests.
+eureka:
+  client:
+    enabled: false
+
+spring:
+  cloud:
+    discovery:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: stub-orders
+              uri: ${stub.base-url}
+              predicates:
+                - Path=/api/orders/**
