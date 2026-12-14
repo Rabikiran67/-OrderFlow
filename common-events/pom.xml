@@ -11,4 +11,11 @@
 
     <artifactId>common-events</artifactId>
     <description>Shared Kafka message contracts (records), topic names and header names.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+    </dependencies>
 </project>

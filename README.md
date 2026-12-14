@@ -32,3 +32,7 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **Correlation id and access logging are `WebFilter`s**, not gateway `GlobalFilter`s, so they also run for requests that match no route (the 404 ProblemDetail carries the id too).
 - **Gateway test uses the JDK's built-in `HttpServer` as a stub** instead of WireMock: no extra dependency, and a test profile replaces the `lb://` routes with a static route.
 - **Gateway properties use the new `spring.cloud.gateway.server.webflux.*` prefix** (Spring Cloud Gateway 5.x).
+- **Pre-serialized outbox payloads are sent as `byte[]`** through a `DelegatingByTypeSerializer` (bytes, `SagaMessage` objects as JSON, unreadable messages as raw bytes). The relay therefore never parses JSON twice.
+- **Unreadable records become an `UnreadableMessage` value** (the `ErrorHandlingDeserializer` failed-deserialization function) instead of `null`. Listeners reject them as non-retryable, so poison messages reach the DLT with their original bytes and can still be stored in `dead_letter`.
+- **`processed_message` has a composite key `(event_id, consumer)`**, and duplicates are detected with `INSERT ... ON CONFLICT DO NOTHING`, because a failed insert would abort the whole PostgreSQL transaction.
+- **`outbox_event.seq` (identity column) orders the relay**, because `created_at` can tie inside one transaction.
