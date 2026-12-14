@@ -13,6 +13,8 @@ CREATE TABLE outbox_event (
     message_type   VARCHAR(100) NOT NULL,
     payload        TEXT         NOT NULL,
     correlation_id VARCHAR(64),
+    -- W3C trace context of the transaction that wrote the row, so the trace continues across the relay.
+    traceparent    VARCHAR(100),
     created_at     TIMESTAMPTZ  NOT NULL,
     published_at   TIMESTAMPTZ,
     attempts       INT          NOT NULL DEFAULT 0,

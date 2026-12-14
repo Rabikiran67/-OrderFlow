@@ -3,6 +3,7 @@ package com.orderflow.messaging;
 import com.orderflow.messaging.correlation.CorrelationIdRecordInterceptor;
 import com.orderflow.messaging.correlation.CorrelationIdServletFilter;
 import com.orderflow.messaging.deadletter.DeadLetterRepository;
+import com.orderflow.messaging.health.KafkaHealthIndicator;
 import com.orderflow.messaging.deadletter.DeadLetterService;
 import com.orderflow.messaging.idempotency.IdempotencyGuard;
 import com.orderflow.messaging.idempotency.ProcessedMessageRepository;
@@ -11,8 +12,11 @@ import com.orderflow.messaging.kafka.SagaMessageSerialization;
 import com.orderflow.messaging.outbox.OutboxPublisher;
 import com.orderflow.messaging.outbox.OutboxRelay;
 import com.orderflow.messaging.outbox.OutboxRepository;
+import com.orderflow.messaging.tracing.TraceContextCarrier;
 import com.orderflow.messaging.web.DeadLetterController;
 import com.orderflow.messaging.web.ProblemDetailsExceptionHandler;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
@@ -28,6 +32,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaConsumerFactoryCustomizer;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +40,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -58,15 +64,29 @@ import tools.jackson.databind.json.JsonMapper;
 public class MessagingAutoConfiguration {
 
     @Bean
-    OutboxPublisher outboxPublisher(OutboxRepository repository, JsonMapper jsonMapper) {
-        return new OutboxPublisher(repository, jsonMapper);
+    TraceContextCarrier traceContextCarrier(ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator) {
+        return new TraceContextCarrier(tracer, propagator);
+    }
+
+    @Bean
+    OutboxPublisher outboxPublisher(OutboxRepository repository, JsonMapper jsonMapper,
+                                    TraceContextCarrier traceContextCarrier) {
+        return new OutboxPublisher(repository, jsonMapper, traceContextCarrier);
     }
 
     @Bean
     @ConditionalOnProperty(name = "orderflow.outbox.relay-enabled", havingValue = "true", matchIfMissing = true)
     OutboxRelay outboxRelay(OutboxRepository repository, KafkaTemplate<String, Object> kafkaTemplate,
-                            PlatformTransactionManager transactionManager, MessagingProperties properties) {
-        return new OutboxRelay(repository, kafkaTemplate, new TransactionTemplate(transactionManager), properties);
+                            PlatformTransactionManager transactionManager, MessagingProperties properties,
+                            TraceContextCarrier traceContextCarrier) {
+        return new OutboxRelay(repository, kafkaTemplate, new TransactionTemplate(transactionManager), properties,
+                traceContextCarrier);
+    }
+
+    /** Registered as health contributor "kafka". */
+    @Bean
+    KafkaHealthIndicator kafkaHealthIndicator(KafkaAdmin kafkaAdmin) {
+        return new KafkaHealthIndicator(kafkaAdmin);
     }
 
     @Bean

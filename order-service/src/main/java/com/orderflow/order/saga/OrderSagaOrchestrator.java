@@ -19,6 +19,7 @@ import com.orderflow.order.domain.CancelReason;
 import com.orderflow.order.domain.Order;
 import com.orderflow.order.domain.OrderRepository;
 import com.orderflow.order.domain.OrderStatus;
+import com.orderflow.order.metrics.OrderMetrics;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
@@ -43,13 +44,15 @@ public class OrderSagaOrchestrator {
     private final IdempotencyGuard idempotencyGuard;
     private final OutboxPublisher outbox;
     private final SagaProperties properties;
+    private final OrderMetrics metrics;
 
     public OrderSagaOrchestrator(OrderRepository orders, IdempotencyGuard idempotencyGuard, OutboxPublisher outbox,
-                                 SagaProperties properties) {
+                                 SagaProperties properties, OrderMetrics metrics) {
         this.orders = orders;
         this.idempotencyGuard = idempotencyGuard;
         this.outbox = outbox;
         this.properties = properties;
+        this.metrics = metrics;
     }
 
     /** Step 2: stock is held, now charge the customer. */
@@ -87,6 +90,7 @@ public class OrderSagaOrchestrator {
         handle(reply, order -> {
             if (order.getStatus() == OrderStatus.INVENTORY_RESERVED && !order.isCompensating()) {
                 order.confirm();
+                metrics.orderConfirmed(order.getCreatedAt());
                 outbox.publish(Topics.ORDER_EVENTS,
                         OrderConfirmed.of(order.getId(), order.getCustomerEmail(), order.getTotal()));
                 return;
@@ -177,6 +181,7 @@ public class OrderSagaOrchestrator {
     }
 
     private void publishCancelled(Order order) {
+        metrics.orderCancelled(order.getCancelReason(), order.getCreatedAt());
         outbox.publish(Topics.ORDER_EVENTS, OrderCancelled.of(order.getId(), order.getCustomerEmail(),
                 order.getCancelReason().name()));
         log.info("Order {} cancelled: {}", order.getId(), order.getCancelReason());

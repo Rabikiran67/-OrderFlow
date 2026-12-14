@@ -33,6 +33,9 @@ public class OutboxEvent extends AssignedIdEntity {
     @Column(name = "correlation_id")
     private String correlationId;
 
+    @Column
+    private String traceparent;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -50,13 +53,14 @@ public class OutboxEvent extends AssignedIdEntity {
     }
 
     public OutboxEvent(UUID aggregateId, String topic, String messageKey, String messageType,
-                       String payload, String correlationId) {
+                       String payload, String correlationId, String traceparent) {
         this.aggregateId = aggregateId;
         this.topic = topic;
         this.messageKey = messageKey;
         this.messageType = messageType;
         this.payload = payload;
         this.correlationId = correlationId;
+        this.traceparent = traceparent;
         this.createdAt = Instant.now();
     }
 
@@ -94,6 +98,10 @@ public class OutboxEvent extends AssignedIdEntity {
 
     public String getCorrelationId() {
         return correlationId;
+    }
+
+    public String getTraceparent() {
+        return traceparent;
     }
 
     public Instant getCreatedAt() {

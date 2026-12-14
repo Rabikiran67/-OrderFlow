@@ -13,6 +13,7 @@ import com.orderflow.order.domain.OrderRepository;
 import com.orderflow.order.domain.OrderSpecifications;
 import com.orderflow.order.domain.OrderStatus;
 import com.orderflow.order.domain.OrderStatusHistoryRepository;
+import com.orderflow.order.metrics.OrderMetrics;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,13 +36,15 @@ public class OrderService {
     private final OrderStatusHistoryRepository history;
     private final OutboxPublisher outbox;
     private final TransactionTemplate transactionTemplate;
+    private final OrderMetrics metrics;
 
     public OrderService(OrderRepository orders, OrderStatusHistoryRepository history, OutboxPublisher outbox,
-                        PlatformTransactionManager transactionManager) {
+                        PlatformTransactionManager transactionManager, OrderMetrics metrics) {
         this.orders = orders;
         this.history = history;
         this.outbox = outbox;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.metrics = metrics;
     }
 
     /**
@@ -81,6 +84,7 @@ public class OrderService {
                 .toList();
         // Same transaction as the insert: either both the order and the command exist, or neither.
         outbox.publish(Topics.INVENTORY_COMMANDS, ReserveInventoryCommand.of(order.getId(), lines));
+        metrics.orderCreated();
         log.info("Order {} placed for customer {}, total {} {}", order.getId(), order.getCustomerId(),
                 order.getTotal(), order.getCurrency());
         return OrderMapper.toResponse(order);

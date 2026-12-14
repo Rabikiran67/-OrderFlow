@@ -2,6 +2,7 @@ package com.orderflow.messaging.outbox;
 
 import com.orderflow.events.Headers;
 import com.orderflow.messaging.MessagingProperties;
+import com.orderflow.messaging.tracing.TraceContextCarrier;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -28,13 +29,16 @@ public class OutboxRelay {
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final TransactionTemplate transactionTemplate;
     private final MessagingProperties properties;
+    private final TraceContextCarrier traceContext;
 
     public OutboxRelay(OutboxRepository repository, KafkaTemplate<String, Object> kafkaTemplate,
-                       TransactionTemplate transactionTemplate, MessagingProperties properties) {
+                       TransactionTemplate transactionTemplate, MessagingProperties properties,
+                       TraceContextCarrier traceContext) {
         this.repository = repository;
         this.kafkaTemplate = kafkaTemplate;
         this.transactionTemplate = transactionTemplate;
         this.properties = properties;
+        this.traceContext = traceContext;
     }
 
     @Scheduled(fixedDelayString = "${orderflow.outbox.poll-interval:500ms}")
@@ -51,23 +55,34 @@ public class OutboxRelay {
         int published = 0;
         for (OutboxEvent event : batch) {
             try {
-                kafkaTemplate.send(toRecord(event))
-                        .get(properties.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
+                send(event);
                 event.markPublished();
                 published++;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                event.markFailed("interrupted");
-                break;
             } catch (Exception e) {
                 // Kafka is probably unavailable; later rows (possibly for the same order) must wait.
-                event.markFailed(e.getMessage());
+                Throwable cause = e instanceof OutboxSendException && e.getCause() != null ? e.getCause() : e;
+                event.markFailed(cause.getMessage());
                 log.warn("Could not publish outbox event {} to {} (attempt {}): {}",
-                        event.getId(), event.getTopic(), event.getAttempts(), e.getMessage());
+                        event.getId(), event.getTopic(), event.getAttempts(), cause.getMessage());
                 break;
             }
         }
         return published;
+    }
+
+    /** Sends one row inside a span that continues the trace of the request that wrote it. */
+    private void send(OutboxEvent event) {
+        traceContext.continueTrace(event.getTraceparent(), "outbox publish " + event.getTopic(), () -> {
+            try {
+                return kafkaTemplate.send(toRecord(event))
+                        .get(properties.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while publishing", e);
+            } catch (Exception e) {
+                throw new OutboxSendException(e);
+            }
+        });
     }
 
     @Scheduled(fixedDelayString = "${orderflow.outbox.cleanup-interval:1h}", initialDelayString = "1m")
@@ -76,6 +91,13 @@ public class OutboxRelay {
         Integer deleted = transactionTemplate.execute(status -> repository.deletePublishedBefore(before));
         if (deleted != null && deleted > 0) {
             log.info("Deleted {} published outbox event(s) older than {}", deleted, properties.retention());
+        }
+    }
+
+    private static final class OutboxSendException extends RuntimeException {
+
+        OutboxSendException(Throwable cause) {
+            super(cause);
         }
     }
 

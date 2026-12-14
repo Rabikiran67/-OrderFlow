@@ -2,6 +2,7 @@ package com.orderflow.messaging.outbox;
 
 import com.orderflow.events.SagaMessage;
 import com.orderflow.messaging.correlation.CorrelationId;
+import com.orderflow.messaging.tracing.TraceContextCarrier;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +17,12 @@ public class OutboxPublisher {
 
     private final OutboxRepository repository;
     private final JsonMapper jsonMapper;
+    private final TraceContextCarrier traceContext;
 
-    public OutboxPublisher(OutboxRepository repository, JsonMapper jsonMapper) {
+    public OutboxPublisher(OutboxRepository repository, JsonMapper jsonMapper, TraceContextCarrier traceContext) {
         this.repository = repository;
         this.jsonMapper = jsonMapper;
+        this.traceContext = traceContext;
     }
 
     /** Queues {@code message} for {@code topic}, keyed by its orderId. Fails fast outside a transaction. */
@@ -27,14 +30,14 @@ public class OutboxPublisher {
     public void publish(String topic, SagaMessage message) {
         String payload = jsonMapper.writeValueAsString(message);
         save(new OutboxEvent(message.orderId(), topic, message.orderId().toString(),
-                message.type(), payload, CorrelationId.current()));
+                message.type(), payload, CorrelationId.current(), traceContext.capture()));
     }
 
     /** Queues an already-serialized message, used when replaying a dead letter. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void publishRaw(String topic, UUID aggregateId, String key, String messageType,
                            String payload, String correlationId) {
-        save(new OutboxEvent(aggregateId, topic, key, messageType, payload, correlationId));
+        save(new OutboxEvent(aggregateId, topic, key, messageType, payload, correlationId, traceContext.capture()));
     }
 
     private void save(OutboxEvent event) {

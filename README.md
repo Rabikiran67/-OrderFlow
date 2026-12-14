@@ -50,3 +50,7 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **Retry policy is one `RetryTopicConfiguration` bean** in messaging-support with a shared DLT handler, not `@RetryableTopic` copied on each listener. Each service lists its consumed topics in `orderflow.retry.topics`. It's the plan's "one place" option.
 - **Dead letters keep the root-cause exception** (`kafka_exception-cause-fqcn`). Poison messages are recorded as `DeserializationException` with their raw payload and are marked not replayable.
 - **The dead letter admin API is mounted under each service's prefix** (`orderflow.api.base-path`), e.g. `/api/payments/admin/dead-letters`, so it is reachable through the gateway.
+- **Tracing uses `spring-boot-starter-zipkin` (Micrometer Tracing with the Brave bridge)**, not the OTel bridge. In Boot 4.2 the OTel bridge only exports OTLP, which a plain Zipkin server can't receive, so Brave is the supported path to Zipkin. Propagation is W3C `traceparent`, as the OTel bridge would use.
+- **The outbox stores `traceparent`** and the relay publishes inside a span with that parent. One trace therefore covers gateway → order → inventory → payment → notification even though the relay runs on a scheduler thread.
+- **Kafka health is a custom `KafkaHealthIndicator`** (Boot ships none). It is part of the readiness group with the database.
+- **Order metrics are recorded after commit** (`TransactionSynchronization`), so retried listener attempts are not double counted.

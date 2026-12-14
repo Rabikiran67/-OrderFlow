@@ -33,6 +33,15 @@
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-core</artifactId>
         </dependency>
+        <!-- Tracing API only; each service chooses the tracer (Brave + Zipkin). -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-health</artifactId>
+        </dependency>
         <!-- Servlet filter and admin endpoints are only activated in servlet web applications. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

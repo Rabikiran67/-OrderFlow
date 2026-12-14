@@ -16,3 +16,8 @@ orderflow:
   retry:
     initial-interval: 100ms
     max-interval: 500ms
+
+management:
+  tracing:
+    export:
+      enabled: false

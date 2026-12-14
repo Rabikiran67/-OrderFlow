@@ -15,3 +15,8 @@ spring:
               uri: ${stub.base-url}
               predicates:
                 - Path=/api/orders/**
+
+management:
+  tracing:
+    export:
+      enabled: false
