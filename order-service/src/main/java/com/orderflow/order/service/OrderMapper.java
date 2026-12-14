@@ -14,7 +14,8 @@ final class OrderMapper {
 
     static OrderResponse toResponse(Order order) {
         return new OrderResponse(order.getId(), order.getCustomerId(), order.getCustomerEmail(), order.getStatus(),
-                order.getCancelReason(), order.getTotal(), order.getCurrency(),
+                order.getCancelReason(), order.getSagaStep(), order.getLastEventAt(), order.getTotal(),
+                order.getCurrency(),
                 order.getLines().stream()
                         .map(l -> new OrderResponse.OrderLineResponse(l.getProductId(), l.getQuantity(), l.getUnitPrice()))
                         .toList(),

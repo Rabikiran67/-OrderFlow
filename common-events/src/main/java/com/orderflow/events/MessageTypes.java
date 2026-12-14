@@ -18,6 +18,7 @@ public final class MessageTypes {
             Map.entry(ProcessPaymentCommand.TYPE, ProcessPaymentCommand.class),
             Map.entry(PaymentCompleted.TYPE, PaymentCompleted.class),
             Map.entry(PaymentFailed.TYPE, PaymentFailed.class),
+            Map.entry(RefundPaymentCommand.TYPE, RefundPaymentCommand.class),
             Map.entry(OrderConfirmed.TYPE, OrderConfirmed.class),
             Map.entry(OrderCancelled.TYPE, OrderCancelled.class));
 

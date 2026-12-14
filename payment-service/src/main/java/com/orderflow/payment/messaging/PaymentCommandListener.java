@@ -1,6 +1,7 @@
 package com.orderflow.payment.messaging;
 
 import com.orderflow.events.ProcessPaymentCommand;
+import com.orderflow.events.RefundPaymentCommand;
 import com.orderflow.events.Topics;
 import com.orderflow.messaging.kafka.NonRetryableMessageException;
 import com.orderflow.payment.service.PaymentService;
@@ -22,6 +23,11 @@ class PaymentCommandListener {
     @KafkaHandler
     void onProcessPayment(ProcessPaymentCommand command) {
         paymentService.process(command);
+    }
+
+    @KafkaHandler
+    void onRefund(RefundPaymentCommand command) {
+        paymentService.refund(command);
     }
 
     @KafkaHandler(isDefault = true)

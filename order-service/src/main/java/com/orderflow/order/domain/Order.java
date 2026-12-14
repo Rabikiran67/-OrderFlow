@@ -57,6 +57,14 @@ public class Order extends AssignedIdEntity {
     @Column(nullable = false, length = 3)
     private String currency;
 
+    /** Non-null while a compensation is running; becomes the cancel reason once it completes. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "compensation_reason")
+    private CancelReason compensationReason;
+
+    @Column(name = "last_event_at")
+    private Instant lastEventAt;
+
     @Column(name = "idempotency_key", unique = true)
     private String idempotencyKey;
 
@@ -109,13 +117,59 @@ public class Order extends AssignedIdEntity {
 
     public void confirm() {
         requireStatus(EnumSet.of(OrderStatus.INVENTORY_RESERVED), "confirm");
+        if (isCompensating()) {
+            throw new IllegalStateException("Cannot confirm order " + getId() + " while it is being compensated");
+        }
         changeStatus(OrderStatus.CONFIRMED, null);
+    }
+
+    /**
+     * Payment failed after stock was reserved: the order stays INVENTORY_RESERVED until the stock is
+     * released, then {@link #completeCompensation()} cancels it with this reason.
+     */
+    public void startCompensation(CancelReason reason) {
+        requireStatus(EnumSet.of(OrderStatus.INVENTORY_RESERVED), "compensate");
+        if (isCompensating()) {
+            throw new IllegalStateException("Order " + getId() + " is already being compensated");
+        }
+        this.compensationReason = reason;
+        changeStatus(OrderStatus.INVENTORY_RESERVED, "COMPENSATING_" + reason.name());
+    }
+
+    public void completeCompensation() {
+        if (!isCompensating()) {
+            throw new IllegalStateException("Order " + getId() + " is not being compensated");
+        }
+        cancel(compensationReason);
     }
 
     public void cancel(CancelReason reason) {
         requireStatus(EnumSet.of(OrderStatus.PENDING, OrderStatus.INVENTORY_RESERVED), "cancel");
         this.cancelReason = reason;
         changeStatus(OrderStatus.CANCELLED, reason.name());
+    }
+
+    /** Timeout: cancel now. A running compensation keeps its own reason (the real cause). */
+    public void cancelAfterTimeout() {
+        cancel(isCompensating() ? compensationReason : CancelReason.TIMEOUT);
+    }
+
+    /** Remembers when the saga last heard about this order. */
+    public void recordSagaEvent(Instant occurredAt) {
+        this.lastEventAt = occurredAt;
+    }
+
+    public boolean isCompensating() {
+        return compensationReason != null && status == OrderStatus.INVENTORY_RESERVED;
+    }
+
+    public SagaStep getSagaStep() {
+        return switch (status) {
+            case PENDING -> SagaStep.RESERVING_INVENTORY;
+            case INVENTORY_RESERVED -> isCompensating() ? SagaStep.RELEASING_INVENTORY : SagaStep.PROCESSING_PAYMENT;
+            case CONFIRMED -> SagaStep.COMPLETED;
+            case CANCELLED -> SagaStep.CANCELLED;
+        };
     }
 
     private void requireStatus(Set<OrderStatus> allowed, String action) {
@@ -153,6 +207,10 @@ public class Order extends AssignedIdEntity {
 
     public String getCurrency() {
         return currency;
+    }
+
+    public Instant getLastEventAt() {
+        return lastEventAt;
     }
 
     public String getIdempotencyKey() {

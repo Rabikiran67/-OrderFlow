@@ -2,6 +2,7 @@ package com.orderflow.order.api;
 
 import com.orderflow.order.domain.CancelReason;
 import com.orderflow.order.domain.OrderStatus;
+import com.orderflow.order.domain.SagaStep;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -13,6 +14,8 @@ public record OrderResponse(
         String customerEmail,
         OrderStatus status,
         CancelReason cancelReason,
+        SagaStep sagaStep,
+        Instant lastEventAt,
         BigDecimal total,
         String currency,
         List<OrderLineResponse> lines,

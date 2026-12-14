@@ -43,3 +43,7 @@ Choices made where the plan was ambiguous or did not fit this machine:
 - **A repeated `Idempotency-Key` returns `200` with an `Idempotent-Replayed: true` header.** A race between two requests with the same key is resolved by the unique constraint.
 - **Integration tests are added with each service** (not all at the end in Step 11), so `./mvnw verify` covers every step from Step 5 on.
 - **Seeded product ids**: `2222…` Mechanical Keyboard (50), `4444…` Wireless Mouse (100), `5555…` 27-inch Monitor (20), `6666…` Headset (30), `7777…` 4K Webcam (0, for the OUT_OF_STOCK demo). `3333…` is a customer id, so it is not used for a product.
+- **A saga timeout cancels the order immediately** and sends `ReleaseInventoryCommand` plus `OrderCancelled` at once, instead of waiting for `InventoryReleased`. The customer gets an answer even if inventory-service is down, and the release is idempotent. A compensation that is stuck keeps its real reason (`PAYMENT_FAILED`) rather than `TIMEOUT`.
+- **`PaymentFailed` leaves the order `INVENTORY_RESERVED` with a `compensation_reason`** (saga step `RELEASING_INVENTORY`) until the stock is released. The history records this as `COMPENSATING_PAYMENT_FAILED`.
+- **Refunds need no reply message**: payment-service marks the payment `REFUNDED` and credits the wallet, which is visible through `GET /api/payments/{orderId}`.
+- **`reservedQuantity` includes confirmed orders.** No shipping service turns reserved stock into shipped stock, which is out of scope.

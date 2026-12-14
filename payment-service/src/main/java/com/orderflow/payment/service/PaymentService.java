@@ -3,6 +3,7 @@ package com.orderflow.payment.service;
 import com.orderflow.events.PaymentCompleted;
 import com.orderflow.events.PaymentFailed;
 import com.orderflow.events.ProcessPaymentCommand;
+import com.orderflow.events.RefundPaymentCommand;
 import com.orderflow.events.SagaMessage;
 import com.orderflow.events.Topics;
 import com.orderflow.messaging.idempotency.IdempotencyGuard;
@@ -67,6 +68,26 @@ public class PaymentService {
         outbox.publish(Topics.PAYMENT_REPLIES, replyFor(payment));
         log.info("Payment for order {}: {} {}", command.orderId(), payment.getStatus(),
                 payment.getFailureReason() == null ? "" : payment.getFailureReason());
+    }
+
+    /**
+     * Gives the money back for an order the saga cancelled after it was charged. Idempotent: only a
+     * COMPLETED payment is refunded, so a repeated command changes nothing.
+     */
+    @Transactional
+    public void refund(RefundPaymentCommand command) {
+        if (!idempotencyGuard.firstTime(command.eventId(), CONSUMER)) {
+            log.info("Duplicate RefundPaymentCommand {} for order {} skipped", command.eventId(), command.orderId());
+            return;
+        }
+        payments.findByOrderId(command.orderId())
+                .filter(p -> p.getStatus() == PaymentStatus.COMPLETED)
+                .ifPresentOrElse(payment -> {
+                    gateway.refund(payment.getCustomerId(), payment.getAmount(), payment.getCurrency());
+                    payment.markRefunded();
+                    log.warn("Refunded {} {} for order {} ({})", payment.getAmount(), payment.getCurrency(),
+                            command.orderId(), command.reason());
+                }, () -> log.info("Nothing to refund for order {}", command.orderId()));
     }
 
     private static SagaMessage replyFor(Payment payment) {

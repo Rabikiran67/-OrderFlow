@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.orderflow.events.PaymentCompleted;
 import com.orderflow.events.PaymentFailed;
 import com.orderflow.events.ProcessPaymentCommand;
+import com.orderflow.events.RefundPaymentCommand;
 import com.orderflow.events.SagaMessage;
 import com.orderflow.events.Topics;
 import com.orderflow.payment.domain.CustomerWallet;
@@ -95,6 +96,22 @@ class PaymentSagaIT {
                 assertThat(replies.forOrder(orderId)).filteredOn(PaymentCompleted.class::isInstance).hasSize(2));
         assertBalance(customer, "90.00");
         assertThat(replies.forOrder(orderId).stream().map(r -> ((PaymentCompleted) r).paymentId()).distinct()).hasSize(1);
+    }
+
+    @Test
+    void refundCreditsWalletOnceForCompletedPayment() {
+        UUID customer = newWallet("100.00");
+        UUID orderId = UUID.randomUUID();
+        send(ProcessPaymentCommand.of(orderId, customer, new BigDecimal("30.00"), "EUR"));
+        awaitReply(orderId, PaymentCompleted.class);
+        assertBalance(customer, "70.00");
+
+        send(RefundPaymentCommand.of(orderId, "ORDER_CANCELLED"));
+        send(RefundPaymentCommand.of(orderId, "ORDER_CANCELLED")); // a second refund changes nothing
+
+        await().atMost(TIMEOUT).untilAsserted(() ->
+                assertThat(payments.findByOrderId(orderId).orElseThrow().getStatus()).isEqualTo(PaymentStatus.REFUNDED));
+        assertBalance(customer, "100.00");
     }
 
     private UUID newWallet(String balance) {

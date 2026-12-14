@@ -13,6 +13,7 @@ import com.orderflow.events.OrderLine;
 import com.orderflow.events.PaymentCompleted;
 import com.orderflow.events.PaymentFailed;
 import com.orderflow.events.ProcessPaymentCommand;
+import com.orderflow.events.RefundPaymentCommand;
 import com.orderflow.events.ReleaseInventoryCommand;
 import com.orderflow.events.ReserveInventoryCommand;
 import com.orderflow.events.SagaMessage;
@@ -48,6 +49,7 @@ class SagaMessageSerializationTest {
                 ProcessPaymentCommand.of(ORDER_ID, UUID.randomUUID(), new BigDecimal("39.98"), "EUR"),
                 PaymentCompleted.of(ORDER_ID, UUID.randomUUID()),
                 PaymentFailed.of(ORDER_ID, "INSUFFICIENT_FUNDS", false),
+                RefundPaymentCommand.of(ORDER_ID, "ORDER_CANCELLED"),
                 OrderConfirmed.of(ORDER_ID, "me@test.com", new BigDecimal("39.98")),
                 OrderCancelled.of(ORDER_ID, "me@test.com", "OUT_OF_STOCK"));
     }

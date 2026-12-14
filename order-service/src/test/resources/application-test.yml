@@ -1,0 +1,15 @@
+eureka:
+  client:
+    enabled: false
+
+spring:
+  cloud:
+    discovery:
+      enabled: false
+
+orderflow:
+  outbox:
+    poll-interval: 100ms
+  saga:
+    # Tests call the timeout job directly instead of waiting for the schedule.
+    timeout-check-interval: 1h
