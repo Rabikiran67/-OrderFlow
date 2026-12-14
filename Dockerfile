@@ -2,7 +2,7 @@
 # One image definition for every Spring Boot app of the repo: docker build --build-arg MODULE=order-service .
 
 ########## build ##########
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
 # 1. Build files only, so the dependency layer is reused until a pom.xml changes.
@@ -30,7 +30,7 @@ RUN ./mvnw -q -B -pl ${MODULE} -am package -DskipTests \
  && java -Djarmode=tools -jar ${MODULE}/target/${MODULE}-*.jar extract --layers --launcher --destination /extracted
 
 ########## runtime ##########
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 ARG PORT=8080
 ENV SERVER_PORT=${PORT}
 WORKDIR /app
