@@ -18,6 +18,7 @@ import com.orderflow.inventory.domain.ReservationStatus;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -142,7 +143,7 @@ class InventorySagaIT {
     private <T extends SagaMessage> T awaitReply(UUID orderId, Class<T> type) {
         return await().atMost(TIMEOUT).until(() -> replies.forOrder(orderId).stream()
                         .filter(type::isInstance).map(type::cast).findFirst(),
-                java.util.Optional::isPresent).orElseThrow();
+                Optional::isPresent).orElseThrow();
     }
 
     private void assertStock(Product product, int available, int reserved) {
