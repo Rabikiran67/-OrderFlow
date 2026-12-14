@@ -2,7 +2,7 @@
 
 **Event-driven order processing with Spring Boot, Kafka and the Saga pattern**
 
-[![CI](https://github.com/<YOUR_GITHUB_USERNAME>/orderflow/actions/workflows/ci.yml/badge.svg)](https://github.com/<YOUR_GITHUB_USERNAME>/orderflow/actions/workflows/ci.yml)
+[![CI](https://github.com/Rabikiran67/-OrderFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/Rabikiran67/-OrderFlow/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F)
 ![Kafka 4.4](https://img.shields.io/badge/Apache%20Kafka-4.4%20KRaft-231F20)
