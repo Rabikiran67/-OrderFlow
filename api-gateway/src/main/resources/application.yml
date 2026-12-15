@@ -9,6 +9,9 @@ spring:
     gateway:
       server:
         webflux:
+          # X-Forwarded-* headers are only added for trusted callers. Loopback and private networks cover local
+          # Docker and typical cluster networks; services use them to build client-facing Location URLs.
+          trusted-proxies: "127\\..*|10\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*|0:0:0:0:0:0:0:1|::1"
           routes:
             - id: order-service
               uri: lb://order-service

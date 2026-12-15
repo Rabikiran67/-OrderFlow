@@ -24,6 +24,8 @@ spring:
       group-id: notification-service
 
 server:
+  # Behind the gateway: build Location headers and links from X-Forwarded-* (the client's view).
+  forward-headers-strategy: framework
   port: 8084
 
 eureka:

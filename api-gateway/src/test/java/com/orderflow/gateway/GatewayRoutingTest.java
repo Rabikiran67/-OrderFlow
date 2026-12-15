@@ -25,6 +25,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 class GatewayRoutingTest {
 
     private static final AtomicReference<String> receivedCorrelationId = new AtomicReference<>();
+    private static final AtomicReference<String> receivedForwardedHost = new AtomicReference<>();
     private static final HttpServer stub = startStub();
 
     @LocalServerPort
@@ -43,6 +44,7 @@ class GatewayRoutingTest {
     @BeforeEach
     void reset() {
         receivedCorrelationId.set(null);
+        receivedForwardedHost.set(null);
     }
 
     private WebTestClient client() {
@@ -83,6 +85,14 @@ class GatewayRoutingTest {
         assertThat(receivedCorrelationId.get()).isNotEqualTo("bad id with spaces").isNotBlank();
     }
 
+    /** Services build client-facing Location headers from X-Forwarded-*, so the gateway must send them. */
+    @Test
+    void forwardsTheClientFacingHostToServices() {
+        client().get().uri("/api/orders/ping").exchange().expectStatus().isOk();
+
+        assertThat(receivedForwardedHost.get()).isEqualTo("localhost:" + port);
+    }
+
     @Test
     void unknownRouteReturnsProblemDetail() {
         client().get().uri("/api/unknown")
@@ -100,6 +110,7 @@ class GatewayRoutingTest {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.createContext("/api/orders/ping", exchange -> {
                 receivedCorrelationId.set(exchange.getRequestHeaders().getFirst("X-Correlation-Id"));
+                receivedForwardedHost.set(exchange.getRequestHeaders().getFirst("X-Forwarded-Host"));
                 byte[] body = "{\"service\":\"stub\",\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, body.length);

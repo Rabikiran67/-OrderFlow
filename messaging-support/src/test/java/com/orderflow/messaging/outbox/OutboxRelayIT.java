@@ -22,6 +22,7 @@ import java.util.concurrent.Future;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,7 +177,12 @@ class OutboxRelayIT {
         int expected = eventIds.size();
         List<ConsumerRecord<String, Object>> records = new ArrayList<>();
         try (Consumer<String, Object> consumer = consumerFactory.createConsumer("test-" + UUID.randomUUID(), null)) {
-            consumer.subscribe(List.of(TOPIC));
+            // Direct assignment instead of subscribe(): no consumer-group join or rebalance to wait for.
+            List<TopicPartition> partitions = consumer.partitionsFor(TOPIC).stream()
+                    .map(info -> new TopicPartition(TOPIC, info.partition()))
+                    .toList();
+            consumer.assign(partitions);
+            consumer.seekToBeginning(partitions);
             long deadline = System.currentTimeMillis() + 20_000;
             while (records.size() < expected && System.currentTimeMillis() < deadline) {
                 consumer.poll(Duration.ofMillis(500)).forEach(records::add);
